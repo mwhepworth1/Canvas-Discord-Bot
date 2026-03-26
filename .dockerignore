@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.*
+.git
+.gitignore
+*.md
+Discord Bot
+*.py
+__pycache__
+.vscode
+.idea

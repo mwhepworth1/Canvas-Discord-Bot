@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(cuid())
+  discordId        String   @unique
+  canvasUrl        String?  // e.g. "https://byui.instructure.com" — any Canvas instance
+  canvasApiKey     String?  // Encrypted with AES-256-GCM
+  canvasApiKeyIv   String?  // IV for decryption
+  canvasApiKeyTag  String?  // Auth tag for GCM
+  timezone         String   @default("America/Denver")
+  embedColor       Int      @default(15204913) // 0xE80231
+  showLinks        Boolean  @default(true)
+  showGrades       Boolean  @default(true)
+  gradeHistoryDays Int      @default(14)
+  dnd              Boolean  @default(false)
+  remindersEnabled Boolean  @default(true)
+  reminderOffsets  Int[]    @default([1440, 60]) // Minutes before due: 24h, 1h
+  lastSyncedAt     DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  courses        Course[]
+  gradeSnapshots GradeSnapshot[]
+  reminders      Reminder[]
+
+  @@map("users")
+}
+
+model Course {
+  id             String   @id @default(cuid())
+  canvasCourseId Int
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  courseCode      String
+  currentScore   Float?
+  currentGrade   String?  // Letter grade
+  lastSyncedAt   DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  assignments    Assignment[]
+  gradeSnapshots GradeSnapshot[]
+
+  @@unique([canvasCourseId, userId])
+  @@map("courses")
+}
+
+model Assignment {
+  id                 String           @id @default(cuid())
+  canvasAssignmentId Int
+  courseId            String
+  course             Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name               String
+  htmlUrl            String?
+  dueAt              DateTime?
+  submittedAt        DateTime?
+  score              Float?
+  pointsPossible     Float?
+  status             AssignmentStatus
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([canvasAssignmentId, courseId])
+  @@index([courseId, status])
+  @@index([dueAt])
+  @@map("assignments")
+}
+
+enum AssignmentStatus {
+  UPCOMING
+  SUBMITTED
+  GRADED
+  MISSING
+}
+
+model GradeSnapshot {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  score      Float
+  grade      String?
+  capturedAt DateTime @default(now())
+
+  @@index([userId, courseId, capturedAt])
+  @@map("grade_snapshots")
+}
+
+model Reminder {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignmentName String
+  courseCode      String
+  dueAt          DateTime
+  remindAt       DateTime
+  sent           Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([remindAt, sent])
+  @@map("reminders")
+}

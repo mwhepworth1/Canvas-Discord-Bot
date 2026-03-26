@@ -1,4 +1,23 @@
-Discord*Bot/node_modules/
-Discord*Bot/settings.json
-__pycache__
+node_modules/
+dist/
 .env
+*.env.local
+settings.json
+__pycache__/
+
+# Prisma
+prisma/*.db
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Docker volumes
+pgdata/
